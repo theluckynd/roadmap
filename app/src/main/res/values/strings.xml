@@ -2,5 +2,13 @@
 <resources>
     <string name="app_name">CS Roadmap</string>
     <string name="widget_name">CS Roadmap</string>
-    <string name="widget_description">Track your current CS topic, next 2 milestones, and overall roadmap progress.</string>
+    <string name="widget_description">Scrollable black-and-white CS roadmap flowchart widget.</string>
+    <string name="widget_title">CS ROADMAP</string>
+    <string name="widget_edit">Edit</string>
+    <string name="widget_preview_progress">2/12 · 17%</string>
+    <string name="widget_preview_phase_1">PHASE 1 · MATH</string>
+    <string name="widget_preview_phase_2">PHASE 2 · ALGORITHMS</string>
+    <string name="widget_preview_child_1">Trees &amp; Graphs</string>
+    <string name="widget_preview_child_2">DP &amp; Greedy</string>
+    <string name="widget_preview_phase_3">PHASE 3 · SYSTEMS</string>
 </resources>

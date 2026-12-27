@@ -10,37 +10,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object RoadmapColors {
-    val Background = Color(0xFF0B0F17)
-    val Surface = Color(0xFF131B2B)
-    val SurfaceElevated = Color(0xFF192338)
-    val GlassBorder = Color(0xFF28354D)
-    val AccentCyan = Color(0xFF38BDF8)
-    val AccentCyanSoft = Color(0x2638BDF8)
-    val AccentAmber = Color(0xFFFBBF24)
-    val AccentAmberSoft = Color(0x24FBBF24)
-    val AccentEmerald = Color(0xFF34D399)
-    val AccentEmeraldSoft = Color(0x2434D399)
-    val Danger = Color(0xFFF87171)
-    val TextPrimary = Color(0xFFF8FAFC)
-    val TextSecondary = Color(0xFFCBD5E1)
-    val TextMuted = Color(0xFF94A3B8)
-    val ProgressTrack = Color(0xFF1E293B)
+    val Background = Color(0xFF000000)
+    val CharcoalGlass = Color(0xE6111111)
+    val ActiveFill = Color(0xFF111111)
+    val UpcomingFill = Color(0xFF0A0A0A)
+    val DoneFill = Color(0xFFFFFFFF)
+    val DoneText = Color(0xFF000000)
+    val White = Color(0xFFFFFFFF)
+    val MutedBorder = Color(0xFF444444)
+    val MutedText = Color(0xFF888888)
+    val ProgressTrack = Color(0xFF222222)
 }
 
-private val DarkColorScheme = darkColorScheme(
-    primary = RoadmapColors.AccentCyan,
-    onPrimary = Color(0xFF062030),
-    secondary = RoadmapColors.AccentEmerald,
-    onSecondary = Color(0xFF05291D),
-    tertiary = RoadmapColors.AccentAmber,
+private val MonochromeColorScheme = darkColorScheme(
+    primary = RoadmapColors.White,
+    onPrimary = RoadmapColors.DoneText,
+    secondary = RoadmapColors.White,
+    onSecondary = RoadmapColors.DoneText,
+    tertiary = RoadmapColors.MutedText,
     background = RoadmapColors.Background,
-    onBackground = RoadmapColors.TextPrimary,
-    surface = RoadmapColors.Surface,
-    onSurface = RoadmapColors.TextPrimary,
-    surfaceVariant = RoadmapColors.SurfaceElevated,
-    onSurfaceVariant = RoadmapColors.TextMuted,
-    outline = RoadmapColors.GlassBorder,
-    error = RoadmapColors.Danger
+    onBackground = RoadmapColors.White,
+    surface = RoadmapColors.ActiveFill,
+    onSurface = RoadmapColors.White,
+    surfaceVariant = RoadmapColors.UpcomingFill,
+    onSurfaceVariant = RoadmapColors.MutedText,
+    outline = RoadmapColors.MutedBorder,
+    error = RoadmapColors.White,
+    onError = RoadmapColors.DoneText
 )
 
 private val RoadmapTypography = Typography(
@@ -48,17 +44,17 @@ private val RoadmapTypography = Typography(
         fontSize = 24.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = (-0.4).sp,
-        color = RoadmapColors.TextPrimary
+        color = RoadmapColors.White
     ),
     titleMedium = TextStyle(
         fontSize = 16.sp,
         fontWeight = FontWeight.SemiBold,
-        color = RoadmapColors.TextPrimary
+        color = RoadmapColors.White
     ),
     bodyMedium = TextStyle(
         fontSize = 14.sp,
         fontWeight = FontWeight.Normal,
-        color = RoadmapColors.TextSecondary
+        color = RoadmapColors.MutedText
     ),
     labelMedium = TextStyle(
         fontSize = 12.sp,
@@ -68,14 +64,14 @@ private val RoadmapTypography = Typography(
     labelSmall = TextStyle(
         fontSize = 10.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = 0.7.sp
+        letterSpacing = 0.8.sp
     )
 )
 
 @Composable
 fun RoadmapTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = DarkColorScheme,
+        colorScheme = MonochromeColorScheme,
         typography = RoadmapTypography,
         content = content
     )

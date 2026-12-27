@@ -42,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -63,8 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -131,7 +130,16 @@ fun RoadmapScreen(
 
     Scaffold(
         containerColor = RoadmapColors.Background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = RoadmapColors.ActiveFill,
+                    contentColor = RoadmapColors.White,
+                    actionColor = RoadmapColors.White
+                )
+            }
+        },
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -141,12 +149,13 @@ fun RoadmapScreen(
                     Column {
                         Text(
                             text = "CS Roadmap",
-                            style = MaterialTheme.typography.headlineSmall
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = RoadmapColors.White
                         )
                         Text(
                             text = "${uiState.summary.completedCount} of ${uiState.summary.totalCount} milestones done",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = RoadmapColors.TextMuted,
+                            color = RoadmapColors.MutedText,
                             fontSize = 12.sp
                         )
                     }
@@ -163,9 +172,9 @@ fun RoadmapScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onOpenAddDialog,
-                containerColor = RoadmapColors.AccentCyan,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(16.dp)
+                containerColor = RoadmapColors.DoneFill,
+                contentColor = RoadmapColors.DoneText,
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
@@ -184,11 +193,11 @@ fun RoadmapScreen(
                 end = 16.dp,
                 top = 8.dp,
                 bottom = 96.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            )
         ) {
             item(key = "hero_summary") {
                 ProgressHeroCard(summary = uiState.summary)
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
             if (uiState.isEditMode) {
@@ -203,6 +212,7 @@ fun RoadmapScreen(
                             }
                         }
                     )
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
             } else {
                 item(key = "filter_row") {
@@ -217,20 +227,19 @@ fun RoadmapScreen(
                                 onClick = { onSelectFilter(filter) },
                                 label = { Text(filter.label) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = RoadmapColors.AccentCyanSoft,
-                                    selectedLabelColor = RoadmapColors.AccentCyan,
-                                    containerColor = RoadmapColors.Surface,
-                                    labelColor = RoadmapColors.TextMuted
+                                    selectedContainerColor = RoadmapColors.DoneFill,
+                                    selectedLabelColor = RoadmapColors.DoneText,
+                                    containerColor = RoadmapColors.UpcomingFill,
+                                    labelColor = RoadmapColors.MutedText
                                 ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = selected,
-                                    borderColor = RoadmapColors.GlassBorder,
-                                    selectedBorderColor = RoadmapColors.AccentCyan
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (selected) RoadmapColors.White else RoadmapColors.MutedBorder
                                 )
                             )
                         }
                     }
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
 
@@ -248,81 +257,100 @@ fun RoadmapScreen(
                 ) { index, item ->
                     val isDragging = draggingItemId == item.id
                     val canReorder = uiState.isEditMode && uiState.selectedFilter == StatusFilter.ALL
+                    val nextItem = localItems.getOrNull(index + 1)
+                    val outgoingActive = item.status == RoadmapStatus.DONE ||
+                        (nextItem != null && nextItem.status != RoadmapStatus.TODO)
 
-                    MilestoneCard(
-                        item = item,
-                        isEditMode = canReorder,
-                        isFirst = index == 0,
-                        isLast = index == localItems.lastIndex,
-                        isDragging = isDragging,
-                        dragOffsetY = if (isDragging) dragOffsetY else 0f,
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
+                            .fillMaxWidth()
                             .then(
                                 if (isDragging) {
                                     Modifier.zIndex(1f)
                                 } else {
                                     Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                                 }
-                            ),
-                        dragHandleModifier = if (canReorder) {
-                            Modifier.pointerInput(item.id) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = {
-                                        draggingItemId = item.id
-                                        dragOffsetY = 0f
-                                    },
-                                    onDrag = { change, dragAmount ->
-                                        change.consume()
-                                        dragOffsetY += dragAmount.y
-                                        val activeId = draggingItemId ?: return@detectDragGesturesAfterLongPress
-                                        val currentKey = "milestone_$activeId"
-                                        val visibleItems = listState.layoutInfo.visibleItemsInfo
-                                        val draggedInfo = visibleItems.firstOrNull { it.key == currentKey }
-                                            ?: return@detectDragGesturesAfterLongPress
-                                        val draggedCenter = draggedInfo.offset + dragOffsetY + draggedInfo.size / 2f
-                                        val targetInfo = visibleItems.firstOrNull { candidate ->
-                                            val candidateKey = candidate.key as? String ?: return@firstOrNull false
-                                            candidateKey.startsWith("milestone_") &&
-                                                candidateKey != currentKey &&
-                                                draggedCenter in candidate.offset.toFloat()..(candidate.offset + candidate.size).toFloat()
-                                        } ?: return@detectDragGesturesAfterLongPress
+                            )
+                    ) {
+                        MilestoneCard(
+                            item = item,
+                            isEditMode = canReorder,
+                            isFirst = index == 0,
+                            isLast = index == localItems.lastIndex,
+                            isDragging = isDragging,
+                            dragOffsetY = if (isDragging) dragOffsetY else 0f,
+                            dragHandleModifier = if (canReorder) {
+                                Modifier.pointerInput(item.id) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = {
+                                            draggingItemId = item.id
+                                            dragOffsetY = 0f
+                                        },
+                                        onDrag = { change, dragAmount ->
+                                            change.consume()
+                                            dragOffsetY += dragAmount.y
+                                            val activeId = draggingItemId ?: return@detectDragGesturesAfterLongPress
+                                            val currentKey = "milestone_$activeId"
+                                            val visibleItems = listState.layoutInfo.visibleItemsInfo
+                                            val draggedInfo = visibleItems.firstOrNull { it.key == currentKey }
+                                                ?: return@detectDragGesturesAfterLongPress
+                                            val draggedCenter = draggedInfo.offset + dragOffsetY + draggedInfo.size / 2f
+                                            val targetInfo = visibleItems.firstOrNull { candidate ->
+                                                val candidateKey = candidate.key as? String ?: return@firstOrNull false
+                                                candidateKey.startsWith("milestone_") &&
+                                                    candidateKey != currentKey &&
+                                                    draggedCenter in candidate.offset.toFloat()..(candidate.offset + candidate.size).toFloat()
+                                            } ?: return@detectDragGesturesAfterLongPress
 
-                                        val targetId = (targetInfo.key as String)
-                                            .removePrefix("milestone_")
-                                            .toLongOrNull() ?: return@detectDragGesturesAfterLongPress
-                                        val fromIndex = localItems.indexOfFirst { it.id == activeId }
-                                        val toIndex = localItems.indexOfFirst { it.id == targetId }
-                                        if (fromIndex != -1 && toIndex != -1 && fromIndex != toIndex) {
-                                            localItems = localItems.toMutableList().apply {
-                                                add(toIndex, removeAt(fromIndex))
+                                            val targetId = (targetInfo.key as String)
+                                                .removePrefix("milestone_")
+                                                .toLongOrNull() ?: return@detectDragGesturesAfterLongPress
+                                            val fromIndex = localItems.indexOfFirst { it.id == activeId }
+                                            val toIndex = localItems.indexOfFirst { it.id == targetId }
+                                            if (fromIndex != -1 && toIndex != -1 && fromIndex != toIndex) {
+                                                localItems = localItems.toMutableList().apply {
+                                                    add(toIndex, removeAt(fromIndex))
+                                                }
+                                                dragOffsetY -= (targetInfo.offset - draggedInfo.offset)
                                             }
-                                            dragOffsetY -= (targetInfo.offset - draggedInfo.offset)
+                                        },
+                                        onDragEnd = {
+                                            val reorderedIds = localItems.map { it.id }
+                                            draggingItemId = null
+                                            dragOffsetY = 0f
+                                            latestOnReorder(reorderedIds)
+                                        },
+                                        onDragCancel = {
+                                            val reorderedIds = localItems.map { it.id }
+                                            draggingItemId = null
+                                            dragOffsetY = 0f
+                                            latestOnReorder(reorderedIds)
                                         }
-                                    },
-                                    onDragEnd = {
-                                        val reorderedIds = localItems.map { it.id }
-                                        draggingItemId = null
-                                        dragOffsetY = 0f
-                                        latestOnReorder(reorderedIds)
-                                    },
-                                    onDragCancel = {
-                                        val reorderedIds = localItems.map { it.id }
-                                        draggingItemId = null
-                                        dragOffsetY = 0f
-                                        latestOnReorder(reorderedIds)
-                                    }
-                                )
-                            }
-                        } else {
-                            Modifier
-                        },
-                        onToggleDone = { onToggleDone(item.id) },
-                        onCycleStatus = { onCycleStatus(item.id) },
-                        onEdit = { onOpenEditDialog(item) },
-                        onMoveUp = { onMoveUp(item.id) },
-                        onMoveDown = { onMoveDown(item.id) },
-                        onDelete = { onDeleteItem(item.id) }
-                    )
+                                    )
+                                }
+                            } else {
+                                Modifier
+                            },
+                            onToggleDone = { onToggleDone(item.id) },
+                            onCycleStatus = { onCycleStatus(item.id) },
+                            onEdit = { onOpenEditDialog(item) },
+                            onMoveUp = { onMoveUp(item.id) },
+                            onMoveDown = { onMoveDown(item.id) },
+                            onDelete = { onDeleteItem(item.id) }
+                        )
+
+                        if (index < localItems.lastIndex) {
+                            Box(
+                                modifier = Modifier
+                                    .width(2.dp)
+                                    .height(14.dp)
+                                    .background(
+                                        if (outgoingActive) RoadmapColors.White else RoadmapColors.MutedBorder
+                                    )
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -345,11 +373,11 @@ private fun EditRoadmapToggleButton(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = if (isEditMode) RoadmapColors.AccentCyan else RoadmapColors.SurfaceElevated,
+        shape = RoundedCornerShape(10.dp),
+        color = if (isEditMode) RoadmapColors.DoneFill else RoadmapColors.ActiveFill,
         border = BorderStroke(
             width = 1.dp,
-            color = if (isEditMode) RoadmapColors.AccentCyan else RoadmapColors.GlassBorder
+            color = if (isEditMode) RoadmapColors.White else RoadmapColors.MutedBorder
         ),
         modifier = modifier
     ) {
@@ -360,14 +388,14 @@ private fun EditRoadmapToggleButton(
             Icon(
                 imageVector = if (isEditMode) Icons.Rounded.Check else Icons.Rounded.Edit,
                 contentDescription = null,
-                tint = if (isEditMode) MaterialTheme.colorScheme.onPrimary else RoadmapColors.TextPrimary,
+                tint = if (isEditMode) RoadmapColors.DoneText else RoadmapColors.White,
                 modifier = Modifier.size(15.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = if (isEditMode) "Done" else "Edit Roadmap",
                 style = MaterialTheme.typography.labelMedium,
-                color = if (isEditMode) MaterialTheme.colorScheme.onPrimary else RoadmapColors.TextPrimary
+                color = if (isEditMode) RoadmapColors.DoneText else RoadmapColors.White
             )
         }
     }
@@ -375,19 +403,14 @@ private fun EditRoadmapToggleButton(
 
 @Composable
 private fun ProgressHeroCard(summary: RoadmapSummary) {
-    val brush = Brush.linearGradient(
-        colors = listOf(Color(0xFF142034), Color(0xFF0E1625))
-    )
     Surface(
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, RoadmapColors.GlassBorder),
-        color = Color.Transparent,
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, RoadmapColors.MutedBorder),
+        color = RoadmapColors.CharcoalGlass,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier
-                .background(brush)
-                .padding(18.dp),
+            modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -399,7 +422,7 @@ private fun ProgressHeroCard(summary: RoadmapSummary) {
                     Text(
                         text = "CURRENT FOCUS",
                         style = MaterialTheme.typography.labelSmall,
-                        color = RoadmapColors.AccentCyan
+                        color = RoadmapColors.MutedText
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -409,6 +432,7 @@ private fun ProgressHeroCard(summary: RoadmapSummary) {
                             else -> "Tap a status pill to start a topic"
                         },
                         style = MaterialTheme.typography.titleMedium,
+                        color = RoadmapColors.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -418,18 +442,18 @@ private fun ProgressHeroCard(summary: RoadmapSummary) {
                     text = "${summary.progressPercent}%",
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
-                    color = RoadmapColors.AccentCyan
+                    color = RoadmapColors.White
                 )
             }
 
             LinearProgressIndicator(
                 progress = { summary.progressFraction },
-                color = RoadmapColors.AccentCyan,
+                color = RoadmapColors.White,
                 trackColor = RoadmapColors.ProgressTrack,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
             )
 
             Row(
@@ -439,17 +463,17 @@ private fun ProgressHeroCard(summary: RoadmapSummary) {
                 SummaryCounterPill(
                     label = "Done",
                     count = summary.completedCount,
-                    color = RoadmapColors.AccentEmerald
+                    style = RoadmapStatus.DONE
                 )
                 SummaryCounterPill(
-                    label = "In Progress",
+                    label = "Active",
                     count = summary.inProgressCount,
-                    color = RoadmapColors.AccentAmber
+                    style = RoadmapStatus.IN_PROGRESS
                 )
                 SummaryCounterPill(
-                    label = "Todo",
+                    label = "Locked",
                     count = summary.todoCount,
-                    color = RoadmapColors.TextMuted
+                    style = RoadmapStatus.TODO
                 )
             }
         }
@@ -460,16 +484,32 @@ private fun ProgressHeroCard(summary: RoadmapSummary) {
 private fun SummaryCounterPill(
     label: String,
     count: Int,
-    color: Color
+    style: RoadmapStatus
 ) {
+    val bg = when (style) {
+        RoadmapStatus.DONE -> RoadmapColors.DoneFill
+        RoadmapStatus.IN_PROGRESS -> RoadmapColors.ActiveFill
+        RoadmapStatus.TODO -> RoadmapColors.UpcomingFill
+    }
+    val fg = when (style) {
+        RoadmapStatus.DONE -> RoadmapColors.DoneText
+        RoadmapStatus.IN_PROGRESS -> RoadmapColors.White
+        RoadmapStatus.TODO -> RoadmapColors.MutedText
+    }
+    val border = when (style) {
+        RoadmapStatus.DONE -> BorderStroke(1.dp, RoadmapColors.White)
+        RoadmapStatus.IN_PROGRESS -> BorderStroke(1.5.dp, RoadmapColors.White)
+        RoadmapStatus.TODO -> BorderStroke(1.dp, RoadmapColors.MutedBorder)
+    }
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = color.copy(alpha = 0.14f)
+        shape = RoundedCornerShape(8.dp),
+        color = bg,
+        border = border
     ) {
         Text(
             text = "$count $label",
             style = MaterialTheme.typography.labelMedium,
-            color = color,
+            color = fg,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }
@@ -479,8 +519,8 @@ private fun SummaryCounterPill(
 private fun EditRoadmapBanner(onPinWidget: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = RoadmapColors.AccentCyanSoft,
-        border = BorderStroke(1.dp, RoadmapColors.AccentCyan.copy(alpha = 0.35f)),
+        color = RoadmapColors.ActiveFill,
+        border = BorderStroke(1.dp, RoadmapColors.White),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -491,9 +531,9 @@ private fun EditRoadmapBanner(onPinWidget: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Hold drag handle or use arrows to reorder",
+                text = "Drag handle or arrows to reorder flowchart",
                 style = MaterialTheme.typography.bodyMedium,
-                color = RoadmapColors.TextPrimary,
+                color = RoadmapColors.White,
                 fontSize = 12.sp,
                 modifier = Modifier.weight(1f)
             )
@@ -501,13 +541,13 @@ private fun EditRoadmapBanner(onPinWidget: () -> Unit) {
                 Icon(
                     imageVector = Icons.Rounded.Widgets,
                     contentDescription = null,
-                    tint = RoadmapColors.AccentCyan,
+                    tint = RoadmapColors.White,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = "Pin Widget",
-                    color = RoadmapColors.AccentCyan,
+                    color = RoadmapColors.White,
                     style = MaterialTheme.typography.labelMedium
                 )
             }
@@ -523,7 +563,6 @@ private fun MilestoneCard(
     isLast: Boolean,
     isDragging: Boolean,
     dragOffsetY: Float,
-    modifier: Modifier = Modifier,
     dragHandleModifier: Modifier = Modifier,
     onToggleDone: () -> Unit,
     onCycleStatus: () -> Unit,
@@ -533,19 +572,36 @@ private fun MilestoneCard(
     onDelete: () -> Unit
 ) {
     val isDone = item.status == RoadmapStatus.DONE
-    val isInProgress = item.status == RoadmapStatus.IN_PROGRESS
-    val borderColor = when {
-        isDragging -> RoadmapColors.AccentCyan
-        isInProgress -> RoadmapColors.AccentAmber.copy(alpha = 0.45f)
-        else -> RoadmapColors.GlassBorder
+    val isActive = item.status == RoadmapStatus.IN_PROGRESS
+
+    val containerColor = when {
+        isDone -> RoadmapColors.DoneFill
+        isActive -> RoadmapColors.ActiveFill
+        else -> RoadmapColors.UpcomingFill
+    }
+    val primaryTextColor = when {
+        isDone -> RoadmapColors.DoneText
+        isActive -> RoadmapColors.White
+        else -> RoadmapColors.MutedText
+    }
+    val secondaryTextColor = when {
+        isDone -> RoadmapColors.DoneText
+        isActive -> RoadmapColors.White
+        else -> RoadmapColors.MutedText
+    }
+    val border = when {
+        isDragging -> BorderStroke(2.dp, RoadmapColors.White)
+        isDone -> BorderStroke(1.dp, RoadmapColors.White)
+        isActive -> BorderStroke(2.dp, RoadmapColors.White)
+        else -> BorderStroke(1.dp, RoadmapColors.MutedBorder)
     }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = if (isDragging) RoadmapColors.SurfaceElevated else RoadmapColors.Surface,
-        border = BorderStroke(if (isDragging) 1.5.dp else 1.dp, borderColor),
-        shadowElevation = if (isDragging) 10.dp else 0.dp,
-        modifier = modifier
+        shape = RoundedCornerShape(14.dp),
+        color = containerColor,
+        border = border,
+        shadowElevation = 0.dp,
+        modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { translationY = dragOffsetY }
     ) {
@@ -560,7 +616,7 @@ private fun MilestoneCard(
                 Icon(
                     imageVector = Icons.Rounded.DragHandle,
                     contentDescription = "Drag to reorder ${item.title}",
-                    tint = RoadmapColors.TextMuted,
+                    tint = primaryTextColor,
                     modifier = dragHandleModifier
                         .padding(horizontal = 6.dp, vertical = 8.dp)
                         .size(22.dp)
@@ -570,9 +626,9 @@ private fun MilestoneCard(
                     checked = isDone,
                     onCheckedChange = { onToggleDone() },
                     colors = CheckboxDefaults.colors(
-                        checkedColor = RoadmapColors.AccentEmerald,
-                        uncheckedColor = RoadmapColors.TextMuted,
-                        checkmarkColor = Color(0xFF042217)
+                        checkedColor = RoadmapColors.DoneText,
+                        uncheckedColor = if (isActive) RoadmapColors.White else RoadmapColors.MutedBorder,
+                        checkmarkColor = RoadmapColors.White
                     )
                 )
             }
@@ -587,7 +643,8 @@ private fun MilestoneCard(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
                     fontSize = 15.sp,
-                    color = if (isDone) RoadmapColors.TextMuted else RoadmapColors.TextPrimary,
+                    fontWeight = if (isDone || isActive) FontWeight.Bold else FontWeight.Normal,
+                    color = primaryTextColor,
                     textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -598,13 +655,17 @@ private fun MilestoneCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = RoadmapColors.SurfaceElevated
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (isDone) RoadmapColors.ActiveFill else RoadmapColors.UpcomingFill,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (isDone) RoadmapColors.DoneText else RoadmapColors.MutedBorder
+                        )
                     ) {
                         Text(
                             text = item.category,
                             style = MaterialTheme.typography.labelMedium,
-                            color = RoadmapColors.TextMuted,
+                            color = if (isDone) RoadmapColors.White else RoadmapColors.MutedText,
                             fontSize = 11.sp,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
@@ -626,7 +687,7 @@ private fun MilestoneCard(
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowUp,
                             contentDescription = "Move up",
-                            tint = if (isFirst) RoadmapColors.GlassBorder else RoadmapColors.TextSecondary,
+                            tint = if (isFirst) RoadmapColors.MutedBorder else primaryTextColor,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -638,7 +699,7 @@ private fun MilestoneCard(
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowDown,
                             contentDescription = "Move down",
-                            tint = if (isLast) RoadmapColors.GlassBorder else RoadmapColors.TextSecondary,
+                            tint = if (isLast) RoadmapColors.MutedBorder else primaryTextColor,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -650,7 +711,7 @@ private fun MilestoneCard(
                     Icon(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = "Edit ${item.title}",
-                        tint = RoadmapColors.AccentCyan,
+                        tint = secondaryTextColor,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -661,7 +722,7 @@ private fun MilestoneCard(
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
                         contentDescription = "Delete ${item.title}",
-                        tint = RoadmapColors.Danger,
+                        tint = secondaryTextColor,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -675,15 +736,31 @@ private fun StatusPill(
     status: RoadmapStatus,
     onClick: () -> Unit
 ) {
-    val (bg, fg) = when (status) {
-        RoadmapStatus.TODO -> Color(0xFF1E293B) to RoadmapColors.TextSecondary
-        RoadmapStatus.IN_PROGRESS -> RoadmapColors.AccentAmberSoft to RoadmapColors.AccentAmber
-        RoadmapStatus.DONE -> RoadmapColors.AccentEmeraldSoft to RoadmapColors.AccentEmerald
+    val (bg, fg, borderColor, borderWidth) = when (status) {
+        RoadmapStatus.DONE -> Quad(
+            RoadmapColors.DoneText,
+            RoadmapColors.White,
+            RoadmapColors.DoneText,
+            1.dp
+        )
+        RoadmapStatus.IN_PROGRESS -> Quad(
+            RoadmapColors.ActiveFill,
+            RoadmapColors.White,
+            RoadmapColors.White,
+            1.5.dp
+        )
+        RoadmapStatus.TODO -> Quad(
+            RoadmapColors.UpcomingFill,
+            RoadmapColors.MutedText,
+            RoadmapColors.MutedBorder,
+            1.dp
+        )
     }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
-        color = bg
+        shape = RoundedCornerShape(6.dp),
+        color = bg,
+        border = BorderStroke(borderWidth, borderColor)
     ) {
         Text(
             text = status.label,
@@ -695,15 +772,22 @@ private fun StatusPill(
     }
 }
 
+private data class Quad<A, B, C, D>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D
+)
+
 @Composable
 private fun EmptyMilestonesCard(
     hasAnyItems: Boolean,
     onAddClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = RoadmapColors.Surface,
-        border = BorderStroke(1.dp, RoadmapColors.GlassBorder),
+        shape = RoundedCornerShape(16.dp),
+        color = RoadmapColors.UpcomingFill,
+        border = BorderStroke(1.dp, RoadmapColors.MutedBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -715,20 +799,21 @@ private fun EmptyMilestonesCard(
         ) {
             Text(
                 text = if (hasAnyItems) "No milestones match this filter" else "Your roadmap is empty",
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                color = RoadmapColors.White
             )
             Text(
                 text = if (hasAnyItems) {
                     "Switch filters or add a new CS topic."
                 } else {
-                    "Add Computer Science topics to track them on your home-screen widget."
+                    "Add Computer Science topics to build your home-screen flowchart."
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = RoadmapColors.TextMuted
+                color = RoadmapColors.MutedText
             )
             if (!hasAnyItems) {
                 TextButton(onClick = onAddClick) {
-                    Text("Add Milestone", color = RoadmapColors.AccentCyan)
+                    Text("Add Milestone", color = RoadmapColors.White)
                 }
             }
         }

@@ -3,8 +3,9 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_glass_bg"
+    android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -17,8 +18,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:letterSpacing="0.08"
-            android:text="CS ROADMAP"
-            android:textColor="#94A3B8"
+            android:text="@string/widget_title"
+            android:textColor="#888888"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:text="@string/widget_preview_progress"
+            android:textColor="#FFFFFF"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -26,109 +36,106 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/widget_action_bg"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:text="Edit Roadmap"
-            android:textColor="#E2E8F0"
-            android:textSize="10sp"
+            android:paddingHorizontal="9dp"
+            android:paddingVertical="3dp"
+            android:text="@string/widget_edit"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <LinearLayout
+    <ProgressBar
+        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="4dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/widget_focus_bg"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="10dp">
-
-        <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_widget_check_active" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="IN PROGRESS · ALGORITHMS"
-                android:textColor="#7DD3FC"
-                android:textSize="9sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Trees, Heaps &amp; Graphs"
-                android:textColor="#F8FAFC"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </LinearLayout>
+        android:max="100"
+        android:progress="17"
+        android:progressBackgroundTint="#222222"
+        android:progressTint="#FFFFFF" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="NEXT UP"
-        android:textColor="#64748B"
-        android:textSize="9sp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/preview_node_done"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="4dp"
+        android:text="@string/widget_preview_phase_1"
+        android:textColor="#000000"
+        android:textSize="11sp"
         android:textStyle="bold" />
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="○  Dynamic Programming &amp; Greedy"
-        android:textColor="#CBD5E1"
-        android:textSize="12sp" />
+    <View
+        android:layout_width="2dp"
+        android:layout_height="12dp"
+        android:background="#FFFFFF" />
 
     <TextView
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="○  Computer Architecture"
-        android:textColor="#94A3B8"
-        android:textSize="12sp" />
+        android:background="@drawable/preview_node_active"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="4dp"
+        android:text="@string/widget_preview_phase_2"
+        android:textColor="#FFFFFF"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <View
+        android:layout_width="2dp"
+        android:layout_height="10dp"
+        android:background="#FFFFFF" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <ProgressBar
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="0dp"
-            android:layout_height="6dp"
-            android:layout_weight="1"
-            android:max="100"
-            android:progress="17"
-            android:progressBackgroundTint="#26FFFFFF"
-            android:progressTint="#38BDF8" />
-
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="17%"
-            android:textColor="#E2E8F0"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/preview_node_active"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="8dp"
+            android:text="@string/widget_preview_child_1"
+            android:textColor="#FFFFFF"
             android:textSize="11sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/preview_node_upcoming"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="8dp"
+            android:text="@string/widget_preview_child_2"
+            android:textColor="#888888"
+            android:textSize="11sp" />
     </LinearLayout>
+
+    <View
+        android:layout_width="2dp"
+        android:layout_height="10dp"
+        android:background="#444444" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/preview_node_upcoming"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="4dp"
+        android:text="@string/widget_preview_phase_3"
+        android:textColor="#888888"
+        android:textSize="11sp" />
 </LinearLayout>
