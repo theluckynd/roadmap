@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CS Roadmap</string>
+    <string name="widget_name">CS Roadmap</string>
+    <string name="widget_description">Track your current CS topic, next 2 milestones, and overall roadmap progress.</string>
+</resources>
