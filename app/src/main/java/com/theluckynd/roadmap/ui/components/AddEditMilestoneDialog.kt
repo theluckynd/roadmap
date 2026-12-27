@@ -1,5 +1,6 @@
 package com.theluckynd.roadmap.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -48,23 +49,29 @@ fun AddEditMilestoneDialog(
     var titleError by remember { mutableStateOf(false) }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = RoadmapColors.AccentCyan,
-        unfocusedBorderColor = RoadmapColors.GlassBorder,
-        focusedLabelColor = RoadmapColors.AccentCyan,
-        unfocusedLabelColor = RoadmapColors.TextMuted,
-        focusedTextColor = RoadmapColors.TextPrimary,
-        unfocusedTextColor = RoadmapColors.TextPrimary,
-        cursorColor = RoadmapColors.AccentCyan
+        focusedBorderColor = RoadmapColors.White,
+        unfocusedBorderColor = RoadmapColors.MutedBorder,
+        focusedLabelColor = RoadmapColors.White,
+        unfocusedLabelColor = RoadmapColors.MutedText,
+        focusedTextColor = RoadmapColors.White,
+        unfocusedTextColor = RoadmapColors.White,
+        focusedPlaceholderColor = RoadmapColors.MutedText,
+        unfocusedPlaceholderColor = RoadmapColors.MutedText,
+        cursorColor = RoadmapColors.White,
+        errorBorderColor = RoadmapColors.White,
+        errorLabelColor = RoadmapColors.White,
+        errorSupportingTextColor = RoadmapColors.White
     )
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = RoadmapColors.Surface,
-        shape = RoundedCornerShape(22.dp),
+        containerColor = RoadmapColors.ActiveFill,
+        shape = RoundedCornerShape(20.dp),
         title = {
             Text(
                 text = if (editingItem == null) "Add Milestone" else "Edit Milestone",
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                color = RoadmapColors.White
             )
         },
         text = {
@@ -96,7 +103,7 @@ fun AddEditMilestoneDialog(
                 OutlinedTextField(
                     value = category,
                     onValueChange = { category = it },
-                    label = { Text("Category") },
+                    label = { Text("Phase / Category") },
                     placeholder = { Text("e.g., Systems") },
                     singleLine = true,
                     colors = fieldColors,
@@ -114,16 +121,14 @@ fun AddEditMilestoneDialog(
                             onClick = { category = preset },
                             label = { Text(preset, style = MaterialTheme.typography.labelMedium) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = RoadmapColors.AccentCyanSoft,
-                                selectedLabelColor = RoadmapColors.AccentCyan,
-                                containerColor = RoadmapColors.SurfaceElevated,
-                                labelColor = RoadmapColors.TextMuted
+                                selectedContainerColor = RoadmapColors.DoneFill,
+                                selectedLabelColor = RoadmapColors.DoneText,
+                                containerColor = RoadmapColors.UpcomingFill,
+                                labelColor = RoadmapColors.MutedText
                             ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = RoadmapColors.GlassBorder,
-                                selectedBorderColor = RoadmapColors.AccentCyan
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (selected) RoadmapColors.White else RoadmapColors.MutedBorder
                             )
                         )
                     }
@@ -133,7 +138,7 @@ fun AddEditMilestoneDialog(
                     Text(
                         text = "STATUS",
                         style = MaterialTheme.typography.labelSmall,
-                        color = RoadmapColors.TextMuted,
+                        color = RoadmapColors.MutedText,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                     FlowRow(
@@ -143,27 +148,35 @@ fun AddEditMilestoneDialog(
                     ) {
                         RoadmapStatus.entries.forEach { option ->
                             val selected = status == option
-                            val activeColor = when (option) {
-                                RoadmapStatus.TODO -> RoadmapColors.TextSecondary
-                                RoadmapStatus.IN_PROGRESS -> RoadmapColors.AccentAmber
-                                RoadmapStatus.DONE -> RoadmapColors.AccentEmerald
+                            val container = when {
+                                selected && option == RoadmapStatus.DONE -> RoadmapColors.DoneFill
+                                selected && option == RoadmapStatus.IN_PROGRESS -> RoadmapColors.ActiveFill
+                                else -> RoadmapColors.UpcomingFill
+                            }
+                            val labelColor = when {
+                                selected && option == RoadmapStatus.DONE -> RoadmapColors.DoneText
+                                selected -> RoadmapColors.White
+                                else -> RoadmapColors.MutedText
+                            }
+                            val border = when {
+                                selected && option == RoadmapStatus.IN_PROGRESS ->
+                                    BorderStroke(2.dp, RoadmapColors.White)
+                                selected ->
+                                    BorderStroke(1.dp, RoadmapColors.White)
+                                else ->
+                                    BorderStroke(1.dp, RoadmapColors.MutedBorder)
                             }
                             FilterChip(
                                 selected = selected,
                                 onClick = { status = option },
                                 label = { Text(option.label, maxLines = 1) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = activeColor.copy(alpha = 0.18f),
-                                    selectedLabelColor = activeColor,
-                                    containerColor = RoadmapColors.SurfaceElevated,
-                                    labelColor = RoadmapColors.TextMuted
+                                    selectedContainerColor = container,
+                                    selectedLabelColor = labelColor,
+                                    containerColor = RoadmapColors.UpcomingFill,
+                                    labelColor = RoadmapColors.MutedText
                                 ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = selected,
-                                    borderColor = RoadmapColors.GlassBorder,
-                                    selectedBorderColor = activeColor
-                                )
+                                border = border
                             )
                         }
                     }
@@ -172,7 +185,7 @@ fun AddEditMilestoneDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = RoadmapColors.TextMuted)
+                Text("Cancel", color = RoadmapColors.MutedText)
             }
         },
         confirmButton = {
@@ -185,10 +198,10 @@ fun AddEditMilestoneDialog(
                     }
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = RoadmapColors.AccentCyan,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = RoadmapColors.DoneFill,
+                    contentColor = RoadmapColors.DoneText
                 ),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(10.dp)
             ) {
                 Text(if (editingItem == null) "Add" else "Save")
             }
